@@ -69,7 +69,7 @@ Los datos son en memoria y se reinician al reiniciar los procesos. La aplicació
 
 ## Entregables incluidos
 1. Estrategia de pruebas y análisis de riesgos.
-2. Siete pruebas de integración, incluyendo Booking API contra Inventory API real y escenarios aislados con proveedor controlado.
+2. Ocho pruebas de integración, incluyendo Booking API contra Inventory API real, doble reserva simultánea y escenarios aislados con proveedor controlado.
 3. Cinco verificaciones de contrato de Inventory API.
 4. Cinco escenarios UI con Playwright.
 5. Suite k6 con perfiles smoke, load, stress, spike y soak; el resumen de las ejecuciones está en `docs/performance-report.md`.
@@ -94,4 +94,4 @@ npm test
 
 Los perfiles k6 usan exclusivamente localhost y tienen thresholds por perfil. Reinicia los servicios entre perfiles para recuperar el inventario inicial. Los VUs de load/stress/spike/soak son referencias de laboratorio, no capacidad garantizada; R101/R102 solo permiten dos reservas confirmadas por ejecución.
 
-El workflow `.github/workflows/ci.yml` ejecuta pruebas funcionales y smoke k6 en pull requests y al integrar en `main`. Guarda el reporte Playwright y evidencia JSON de k6 como artifacts.
+El workflow `.github/workflows/ci.yml` ejecuta pruebas funcionales y smoke k6 en pull requests; al integrar en `main`, también ejecuta el perfil load. Guarda los reportes Playwright y resultados k6 como artifacts.

@@ -34,7 +34,7 @@ Escala: probabilidad e impacto de 1 (bajo) a 5 (alto); prioridad = producto. Mit
 | Riesgo | Prob. | Impacto | Prioridad | Mitigación y evidencia |
 |---|---:|---:|---:|---|
 | Reserva confirmada sin que inventario la haya reservado | 3 | 5 | 15 | Pruebas de integración para éxito, conflicto y fallo; comprobar lista de reservas después de cada rechazo. |
-| Doble intento produce reservas inconsistentes | 3 | 5 | 15 | Validar que la reserva del proveedor sea la autoridad final; probar conflicto y ausencia de booking confirmado si el proveedor rechaza. |
+| Doble intento produce reservas inconsistentes | 3 | 5 | 15 | Enviar dos reservas simultáneas a la misma habitación con ambas APIs reales; exigir un solo 201, un 409 y una única reserva registrada. |
 | Cambio incompatible en respuesta/ruta del inventario | 3 | 4 | 12 | Contratos verifican método, ruta, códigos, campos obligatorios y estructura de errores en cada CI. |
 | UI permite seleccionar una habitación no disponible o muestra datos obsoletos | 3 | 4 | 12 | Pruebas UI verifican opción de selección, confirmación y recarga de disponibilidad/listado. |
 | Caída/timeout de Inventory API genera éxito falso o error opaco | 3 | 4 | 12 | Integración simula proveedor desconectado; exigir 503 con código estable y sin reserva persistida. |
@@ -45,10 +45,10 @@ Escala: probabilidad e impacto de 1 (bajo) a 5 (alto); prioridad = producto. Mit
 
 | Nivel | Enfoque | Criterio de calidad |
 |---|---|---|
-| Integración | Ejecutar Booking API real contra Inventory API controlada por un servidor HTTP de prueba. Verificar secuencia de llamadas, propagación de estados, errores y que no se guarde una reserva si inventario falla. | Mínimo 5 comportamientos; pruebas aisladas, repetibles y con aserciones de estado, cuerpo y llamadas. |
+| Integración | Ejecutar Booking API contra un proveedor HTTP controlado para fallos deterministas y contra Inventory API real para confirmar reserva y doble intento simultáneo. | Mínimo 5 comportamientos; pruebas aisladas, repetibles y con aserciones de estado, cuerpo y llamadas. |
 | Contrato | Ejecutar solicitudes HTTP contra Inventory API y comprobar método/ruta, códigos y campos requeridos/tipos para éxito y error. Los casos expresan el contrato consumidor-proveedor en la suite `tests/contract`. | Mínimo 5 verificaciones; cualquier cambio incompatible falla CI. |
 | UI | Playwright con Chromium y gateway/servicios locales. Validar visualización, selección, validación del formulario, confirmación y actualización. Selectores por roles/texto o IDs estables; aserciones autoesperadas. | Mínimo 5 escenarios; nada de sleeps fijos; datos restablecidos por proceso nuevo. |
-| Rendimiento | k6 mide `http_req_duration`, `http_req_failed`, `http_reqs`, `checks` y tendencia propia `booking_duration`; perfiles smoke, load, stress, spike y soak. | Smoke es gate en PR. Perfil, VUs, duración y límites se documentan junto con resultados, fallos y capacidad del entorno. |
+| Rendimiento | k6 mide `http_req_duration`, `http_req_failed`, `http_reqs`, `checks` y tendencia propia `booking_duration`; perfiles smoke, load, stress, spike y soak. | Smoke es gate en PR; load se ejecuta en push a `main`. Stress, spike y soak se ejecutan bajo demanda. |
 
 ## 4. Herramientas y justificación
 
@@ -78,7 +78,7 @@ Escala: probabilidad e impacto de 1 (bajo) a 5 (alto); prioridad = producto. Mit
 ### Salida
 
 - Todas las suites obligatorias de integración, contrato y UI pasan.
-- Smoke k6 cumple errores <1%, p95 de GET <800 ms y p95 de reservas <1500 ms.
+- Smoke k6 en PR y load k6 en push a `main` cumplen errores <1%, p95 de GET <800 ms y p95 de reservas <1500 ms.
 - Reportes y logs están disponibles; fallos no resueltos se documentan y se aceptan explícitamente antes de liberar.
 - No existen errores funcionales críticos abiertos en los flujos de reserva.
 
@@ -93,17 +93,18 @@ Escala: probabilidad e impacto de 1 (bajo) a 5 (alto); prioridad = producto. Mit
 | Gate | Condición de aprobación | Acción ante incumplimiento |
 |---|---|---|
 | Instalación/validación | `npm ci` termina correctamente; `npm test` y pruebas UI pasan. | Bloquear merge; publicar logs/reporte. |
-| Integración | 100% de casos obligatorios pasan, incluyendo 503 controlado y ausencia de reserva fantasma. | Bloquear merge. |
+| Integración | 100% de casos obligatorios pasan, incluyendo 503 controlado, una sola reserva confirmada ante dos solicitudes simultáneas y ausencia de reserva fantasma. | Bloquear merge. |
 | Contrato | 100% de verificaciones de método/ruta/respuesta pasan. | Bloquear merge y revisar compatibilidad. |
 | UI | 100% de escenarios críticos pasan con Chromium. | Bloquear merge; conservar reporte/traza. |
 | Rendimiento PR | Smoke: `http_req_failed < 1%`, p95 GET <800 ms, p95 reserva <1500 ms, checks >99%. | Bloquear merge; revisar logs, estado de servicios y recursos. |
-| Tendencia no bloqueante | Comparar load/stress/spike/soak en main o ejecución manual; registrar p95, tasa de errores, throughput y punto de degradación. | Abrir análisis/acción correctiva; no atribuir automáticamente al código si hay evidencia de limitación del host. |
+| Rendimiento main | Load: `http_req_failed < 1%`, p95 GET <800 ms, p95 reserva <1500 ms, checks >99%. | Fallar el workflow de `main`; analizar ambiente, recursos y regresiones. |
+| Tendencia no bloqueante | Comparar stress/spike/soak bajo demanda; registrar p95, tasa de errores, throughput y punto de degradación. | Abrir análisis/acción correctiva; no atribuir automáticamente al código si hay evidencia de limitación del host. |
 
 ## 8. Trazabilidad de riesgos
 
 | Riesgo | Pruebas relacionadas | Gate |
 |---|---|---|
-| Reserva inconsistente/doble intento | Integración: éxito, no disponible, error al reservar; UI: confirmación y disponibilidad | Integración + UI |
+| Reserva inconsistente/doble intento | Integración: éxito, no disponible, error al reservar y dos solicitudes simultáneas; UI: confirmación y disponibilidad | Integración + UI |
 | Contrato incompatible | Contrato: disponibilidad, not found, conflicto, reserva y error | Contrato |
 | Selección/datos obsoletos | UI: habitaciones y actualización tras reservar | UI |
 | Indisponibilidad de inventario | Integración: proveedor caído y respuesta controlada | Integración |
@@ -126,4 +127,4 @@ Los perfiles k6 son deliberadamente configurables. Los valores propuestos son ob
 
 ## 10. Criterio de release
 
-Una versión solo puede avanzar si supera todos los gates obligatorios del pipeline. Stress, spike y soak se ejecutan bajo demanda o con programación, nunca contra producción; cualquier excepción a un umbral debe incluir evidencia, causa, responsable y aceptación documentada.
+Una versión solo puede avanzar si supera todos los gates obligatorios del pipeline. Load se ejecuta en pushes a `main`; stress, spike y soak se ejecutan bajo demanda o con programación, nunca contra producción. Cualquier excepción a un umbral debe incluir evidencia, causa, responsable y aceptación documentada.
