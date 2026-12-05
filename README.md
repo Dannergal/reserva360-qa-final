@@ -1,6 +1,6 @@
-# Reserva360 – Aplicación base del proyecto final
+# Reserva360 – Proyecto final de QA Automation
 
-Aplicación académica funcional. El alumnado debe diseñar e implementar la estrategia y las suites de pruebas; no se incluyen pruebas automatizadas ni pipeline CI/CD.
+Aplicación académica funcional con estrategia de pruebas, suites automatizadas y pipeline CI/CD para evaluar la calidad del flujo de reservas.
 
 ## Arquitectura
 - Frontend + Gateway: `http://localhost:3000`
@@ -15,7 +15,7 @@ Aplicación académica funcional. El alumnado debe diseñar e implementar la est
 
 ## Ejecución
 ```bash
-npm install
+npm ci
 npm start
 ```
 Abrir http://localhost:3000
@@ -67,20 +67,19 @@ Errores esperados: HTTP 400 `VALIDATION_ERROR`; HTTP 404 `ROOM_NOT_FOUND`; HTTP 
 
 Los datos son en memoria y se reinician al reiniciar los procesos. La aplicación es una base de laboratorio, no un sistema productivo.
 
-## Responsabilidad del equipo
-El equipo debe crear desde cero:
-1. Test Strategy.
-2. Al menos 5 pruebas de integración.
-3. Al menos 5 pruebas de contrato entre Booking API e Inventory API.
-4. Al menos 5 pruebas UI.
-5. Suite de rendimiento k6 con escenarios, thresholds e informe.
-6. Pipeline CI/CD con Quality Gates y evidencias.
+## Entregables incluidos
+1. Estrategia de pruebas y análisis de riesgos.
+2. Siete pruebas de integración, incluyendo Booking API contra Inventory API real y escenarios aislados con proveedor controlado.
+3. Cinco verificaciones de contrato de Inventory API.
+4. Cinco escenarios UI con Playwright.
+5. Suite k6 con perfiles smoke, load, stress, spike y soak; el resumen de las ejecuciones está en `docs/performance-report.md`.
+6. Pipeline GitHub Actions con Quality Gates y reportes como artifacts.
 
 Se permite usar Playwright, Pact, Jest/Vitest, Supertest, k6 y GitHub Actions, u otras herramientas justificadas.
 
 ## Suites implementadas
 
-La estrategia detallada y sus riesgos, criterios de aceptación y trazabilidad están en [`docs/test-strategy.md`](docs/test-strategy.md). El informe smoke inicial está en [`docs/performance-report.md`](docs/performance-report.md).
+La estrategia detallada y sus riesgos, criterios de aceptación y trazabilidad están en [`docs/test-strategy.md`](docs/test-strategy.md). El informe de los cinco perfiles k6 está en [`docs/performance-report.md`](docs/performance-report.md).
 
 ```bash
 npm ci
@@ -91,7 +90,7 @@ npm test
 - `npm run test:integration`: colaboración Booking API–Inventory API con un proveedor controlado.
 - `npm run test:contract`: verificaciones HTTP de rutas, métodos, estados y estructuras de Inventory API.
 - `npm run test:ui`: cinco flujos UI en Chromium; Playwright inicia la aplicación automáticamente en puertos dedicados para evitar conflictos con el puerto de desarrollo.
-- `npm run test:perf:smoke|load|stress|spike|soak`: perfil k6 local. Requiere tener `k6` instalado; el script inicia y detiene los servicios automáticamente.
+- `npm run test:perf:smoke` (o `load`, `stress`, `spike`, `soak`): ejecuta un perfil k6 local. Requiere tener `k6` instalado; el script inicia y detiene los servicios automáticamente.
 
 Los perfiles k6 usan exclusivamente localhost y tienen thresholds por perfil. Reinicia los servicios entre perfiles para recuperar el inventario inicial. Los VUs de load/stress/spike/soak son referencias de laboratorio, no capacidad garantizada; R101/R102 solo permiten dos reservas confirmadas por ejecución.
 
