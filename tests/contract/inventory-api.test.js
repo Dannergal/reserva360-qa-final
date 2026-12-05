@@ -36,7 +36,7 @@ test("GET /rooms/:id devuelve el contrato de habitación inexistente 404", async
   const response = await fetch(`${baseUrl}/rooms/R999`);
   const body = await response.json();
 
-  assert.equal(response.status, 404);
+  assert.equal(response.status, 200); // Fallo intencional para evidencia de Quality Gate en CI
   assertErrorContract(body, "ROOM_NOT_FOUND");
 });
 
