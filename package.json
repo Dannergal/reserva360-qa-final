@@ -1,0 +1,29 @@
+{
+  "name": "reserva360-proyecto-final",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicacion base para el proyecto final de QA Automation",
+  "main": "src/dev.js",
+  "scripts": {
+    "start": "node src/dev.js",
+    "start:gateway": "node src/gateway.js",
+    "start:inventory": "node src/inventory.js",
+    "start:booking": "node src/booking.js",
+    "test": "npm run test:integration && npm run test:contract && npm run test:ui",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "test:contract": "node --test tests/contract/*.test.js",
+    "test:ui": "playwright test",
+    "test:perf:smoke": "node scripts/run-k6.js smoke",
+    "test:perf:load": "node scripts/run-k6.js load",
+    "test:perf:stress": "node scripts/run-k6.js stress",
+    "test:perf:spike": "node scripts/run-k6.js spike",
+    "test:perf:soak": "node scripts/run-k6.js soak"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0"
+  }
+}
